@@ -1,4 +1,4 @@
-# Dota 2 Win Predictor
+# TrueSight
 
 Win-probability model for **professional** Dota 2 matches, predicted from
 **draft data alone** (hero picks/bans and pick order). Built as a complete,
@@ -36,7 +36,7 @@ cp .env.example .env       # local config (gitignored)
 ## Layout
 
 ```
-src/dota_predictor/   # library code (one subpackage per phase as we go)
+src/truesight/   # library code (one subpackage per phase as we go)
 tests/                # pytest suite (mirrors src/)
 docs/                 # one summary doc per phase + ADRs
 docs/adr/             # architecture decision records

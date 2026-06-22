@@ -22,7 +22,7 @@ gates the PR.
 
 ## Architecture
 
-Phased build; each phase is a subpackage under `src/dota_predictor/`:
+Phased build; each phase is a subpackage under `src/truesight/`:
 
 - `config.py` — typed settings (pydantic-settings, `DOTA__` env prefix).
 - **Phase 1** `ingestion/` — OpenDota client + Postgres loader.

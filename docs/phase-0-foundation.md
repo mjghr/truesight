@@ -9,7 +9,7 @@ ground everything stands on.
 | Area | Files | Notes |
 | ---- | ----- | ----- |
 | Packaging | `pyproject.toml`, `.python-version` | uv project, `src/` layout, Python 3.12 |
-| Config | `src/dota_predictor/config.py`, `.env.example` | typed settings (pydantic-settings), `DOTA__` prefix |
+| Config | `src/truesight/config.py`, `.env.example` | typed settings (pydantic-settings), `DOTA__` prefix |
 | Tests | `tests/test_config.py` | sanity tests so CI runs something real |
 | Lint/type | ruff + mypy config in `pyproject.toml` | strict mypy |
 | CI | `.github/workflows/ci.yml` | ruff lint + format check + mypy + pytest on every PR |

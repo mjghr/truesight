@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from dota_predictor import __version__
-from dota_predictor.config import Settings
+from truesight import __version__
+from truesight.config import Settings
 
 
 def test_version_is_set() -> None:
