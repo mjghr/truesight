@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data — re-fetchable via the ingestion script, never committed.
+# Keep small test fixtures under tests/fixtures/ (those ARE committed).
+data/
+*.csv
+*.parquet
+*.db
+
+# Trained model artifacts — reproducible, tracked as releases not in git.
+models/
+*.pkl
+*.joblib
+*.onnx
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
