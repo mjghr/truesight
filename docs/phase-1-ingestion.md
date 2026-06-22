@@ -57,9 +57,13 @@ uv run python -m truesight.ingestion --limit 1000
   rate-limiter spacing, API-key handling, HTTP errors. Mock transport, fake
   clock; no network.
 - **DB** (`test_loader.py`, marked `db`) — upsert correctness, idempotency,
-  pipeline skip behavior. Run against the Postgres service in CI and locally;
-  auto-skipped when no DB is reachable.
-- CI now provisions a Postgres service so the `db` tests run on every PR.
+  pipeline skip behavior. Auto-skipped when no DB is reachable.
+- **Test isolation:** DB tests run against a **separate** `<dbname>_test`
+  database (derived from `DOTA__DATABASE_URL`), created automatically on first
+  use. The suite truncates that DB, never the real dataset DB — so `pytest` can
+  never wipe ingested data. Locally this needs the role to have `CREATEDB`
+  (`ALTER ROLE dota CREATEDB`); CI's superuser already does.
+- CI provisions a Postgres service so the `db` tests run on every PR.
 
 ## Verification
 
