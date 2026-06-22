@@ -14,8 +14,8 @@ honestly-evaluated ML project: ingestion → features → model → serving.
 
 | Phase | What | State |
 | ----- | ---- | ----- |
-| 0 | Foundation: tooling, CI, tests, docs, Docker | ✅ in progress |
-| 1 | Ingestion: OpenDota → Postgres | ⏳ |
+| 0 | Foundation: tooling, CI, tests, docs, Docker | ✅ done |
+| 1 | Ingestion: OpenDota → Postgres | ✅ done |
 | 2 | Features: draft composition + pick order | ⏳ |
 | 3 | Modeling: logreg baseline → XGBoost, patch-aware splits | ⏳ |
 | 4 | Serving: FastAPI `/predict` + Docker | ⏳ |
