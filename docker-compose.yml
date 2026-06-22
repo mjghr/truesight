@@ -1,0 +1,24 @@
+# Local dev infrastructure. Phase 0 ships only Postgres; the app service
+# (serving) is added in Phase 4.
+#
+#   docker compose up -d db
+#
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dota
+      POSTGRES_PASSWORD: dota
+      POSTGRES_DB: dota
+    ports:
+      - "5432:5432"
+    volumes:
+      - dota_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dota -d dota"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dota_pgdata:
