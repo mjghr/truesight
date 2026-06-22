@@ -12,6 +12,25 @@ concurrency:
 jobs:
   lint-type-test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dota
+          POSTGRES_PASSWORD: dota
+          POSTGRES_DB: dota
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dota -d dota"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DOTA__DATABASE_URL: postgresql://dota:dota@localhost:5432/dota
+
     steps:
       - uses: actions/checkout@v4
 
