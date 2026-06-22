@@ -5,6 +5,8 @@ description = "Win-probability model for professional Dota 2 matches from draft 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.3.4",
     "pydantic-settings>=2.5",
 ]
 
@@ -52,3 +54,6 @@ files = ["src", "tests"]
 addopts = "-ra --cov=truesight --cov-report=term-missing"
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+    "db: test requires a reachable Postgres (DOTA__DATABASE_URL)",
+]
