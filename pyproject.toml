@@ -1,0 +1,54 @@
+[project]
+name = "dota-win-predictor"
+version = "0.1.0"
+description = "Win-probability model for professional Dota 2 matches from draft data."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-settings>=2.5",
+]
+
+# Per-phase dependencies are added in their phase (kept out of Phase 0 to keep
+# the foundation and CI lean):
+#   Phase 1 (ingestion): httpx, psycopg[binary]
+#   Phase 2 (features):  pandas
+#   Phase 3 (modeling):  scikit-learn, xgboost
+#   Phase 4 (serving):   fastapi, uvicorn
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dota_predictor"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# A sensible, not-overbearing default: pyflakes, pycodestyle, isort, bugbear,
+# pyupgrade, comprehensions, simplify.
+select = ["E", "F", "I", "B", "UP", "C4", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dota_predictor"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --cov=dota_predictor --cov-report=term-missing"
+testpaths = ["tests"]
+pythonpath = ["src"]
