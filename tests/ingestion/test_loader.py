@@ -67,6 +67,7 @@ class _FakeClient:
     ) -> None:
         self._heroes = heroes
         self._matches = matches
+        self.fetched: list[int] = []  # ids actually fetched via get_match
 
     def get_heroes(self) -> list[dict[str, Any]]:
         return self._heroes
@@ -74,10 +75,11 @@ class _FakeClient:
     def get_patches(self) -> list[dict[str, Any]]:
         return [{"id": 60, "name": "7.41", "date": None}]
 
-    def iter_pro_match_ids(self, limit: int) -> Any:
-        return iter(list(self._matches)[:limit])
+    def iter_pro_match_ids(self) -> Any:
+        return iter(list(self._matches))
 
     def get_match(self, match_id: int) -> dict[str, Any]:
+        self.fetched.append(match_id)
         return self._matches[match_id]
 
 
@@ -95,7 +97,29 @@ def test_pipeline_stores_full_drafts_and_skips_incomplete(
     assert result.stored == 1
     assert result.skipped == 1
     assert result.failed == 0
+    assert result.skipped_existing == 0
     assert result.heroes == 1
+    assert _count(db_conn, "matches") == 1
+
+
+def test_pipeline_skips_already_stored_without_fetching(
+    db_conn: psycopg.Connection, match_detail: dict[str, Any]
+) -> None:
+    fake = _FakeClient(
+        heroes=[{"id": 1, "name": "npc_dota_hero_antimage", "localized_name": "AM"}],
+        matches={match_detail["match_id"]: match_detail},
+    )
+    # First run stores the match.
+    first = ingest_pro_matches(cast(OpenDotaClient, fake), db_conn, limit=10)
+    assert first.stored == 1
+    assert fake.fetched == [match_detail["match_id"]]
+
+    # Second run: the id is already stored, so it must NOT be fetched again.
+    fake.fetched.clear()
+    second = ingest_pro_matches(cast(OpenDotaClient, fake), db_conn, limit=10)
+    assert second.stored == 0
+    assert second.skipped_existing == 1
+    assert fake.fetched == []  # no wasted detail request
     assert _count(db_conn, "matches") == 1
 
 

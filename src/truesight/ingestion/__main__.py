@@ -20,7 +20,8 @@ def main(argv: list[str] | None = None) -> int:
         "--limit",
         type=int,
         default=1000,
-        help="number of pro matches to attempt to ingest (default: 1000)",
+        help="number of NEW pro matches to ingest; already-stored matches are "
+        "skipped without re-fetching (default: 1000)",
     )
     parser.add_argument(
         "--log-level",
@@ -45,8 +46,9 @@ def main(argv: list[str] | None = None) -> int:
         result = ingest_pro_matches(client, conn, limit=args.limit)
 
     print(
-        f"Done: {result.stored} matches stored, {result.skipped} skipped, "
-        f"{result.failed} failed, {result.heroes} heroes."
+        f"Done: {result.stored} new matches stored, {result.skipped} skipped, "
+        f"{result.failed} failed, {result.skipped_existing} already-had (skipped "
+        f"without fetch), {result.heroes} heroes."
     )
     return 0
 
