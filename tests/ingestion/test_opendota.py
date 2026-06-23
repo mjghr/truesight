@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import httpx
 import pytest
 
@@ -133,7 +135,7 @@ def test_api_key_is_attached_when_set() -> None:
     assert seen["api_key"] == "secret"
 
 
-def test_iter_pro_match_ids_paginates_and_respects_limit() -> None:
+def test_iter_pro_match_ids_paginates_in_order() -> None:
     all_ids = list(range(250, 0, -1))  # 250 ids, descending
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -143,7 +145,8 @@ def test_iter_pro_match_ids_paginates_and_respects_limit() -> None:
         return httpx.Response(200, json=[{"match_id": i} for i in page])
 
     with _client(handler) as client:
-        got = list(client.iter_pro_match_ids(limit=130))
+        # Unbounded — the caller takes only what it needs.
+        got = list(itertools.islice(client.iter_pro_match_ids(), 130))
 
     assert got == all_ids[:130]
 
@@ -157,6 +160,6 @@ def test_iter_pro_match_ids_stops_when_exhausted() -> None:
         return httpx.Response(200, json=[{"match_id": i} for i in pool[:100]])
 
     with _client(handler) as client:
-        got = list(client.iter_pro_match_ids(limit=1000))
+        got = list(client.iter_pro_match_ids())
 
     assert got == all_ids

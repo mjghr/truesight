@@ -157,20 +157,24 @@ class OpenDotaClient:
         result = self._get("heroes")
         return list(result)
 
-    def iter_pro_match_ids(self, limit: int) -> Iterator[int]:
-        """Yield up to ``limit`` pro match IDs, paginating newest → oldest."""
-        if limit <= 0:
-            return
-        seen = 0
+    def get_patches(self) -> list[dict[str, Any]]:
+        """Patch reference data from ``/constants/patch`` (index → version)."""
+        result = self._get("constants/patch")
+        return list(result)
+
+    def iter_pro_match_ids(self) -> Iterator[int]:
+        """Yield pro match IDs newest → oldest, paginating until exhausted.
+
+        Unbounded by design: the caller decides when to stop (e.g. after enough
+        *new* matches). Each page costs one request per ~100 ids, which is cheap
+        — the expensive call is the per-match detail fetch, so the caller should
+        skip ids already stored rather than fetching their detail again.
+        """
         cursor: int | None = None
-        while seen < limit:
+        while True:
             page = self.get_pro_matches(less_than_match_id=cursor)
             if not page:
                 return
-            for match in page:
-                match_id = int(match["match_id"])
-                yield match_id
-                seen += 1
-                cursor = match_id if cursor is None else min(cursor, match_id)
-                if seen >= limit:
-                    return
+            ids = [int(match["match_id"]) for match in page]
+            yield from ids
+            cursor = min(ids)

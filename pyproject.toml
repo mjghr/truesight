@@ -9,6 +9,8 @@ dependencies = [
     "pandas>=3.0.3",
     "psycopg[binary]>=3.3.4",
     "pydantic-settings>=2.5",
+    "scikit-learn>=1.9.0",
+    "xgboost>=3.3.0",
 ]
 
 # Per-phase dependencies are added in their phase (kept out of Phase 0 to keep
@@ -51,6 +53,14 @@ known-first-party = ["truesight"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests"]
+mypy_path = "src"
+explicit_package_bases = true
+
+# scikit-learn and xgboost don't ship complete type information; tolerate their
+# imports without weakening type-checking of our own code.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "xgboost.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 addopts = "-ra --cov=truesight --cov-report=term-missing"

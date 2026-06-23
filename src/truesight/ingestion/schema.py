@@ -16,6 +16,14 @@ CREATE TABLE IF NOT EXISTS heroes (
     localized_name TEXT NOT NULL
 );
 
+-- Patch reference: maps OpenDota's integer patch index (matches.patch) to the
+-- human version string, e.g. 60 -> "7.41". Populated from /constants/patch.
+CREATE TABLE IF NOT EXISTS patches (
+    patch_id    INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL,
+    released_at TIMESTAMPTZ
+);
+
 CREATE TABLE IF NOT EXISTS matches (
     match_id        BIGINT PRIMARY KEY,
     start_time      TIMESTAMPTZ NOT NULL,
