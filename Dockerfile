@@ -15,5 +15,5 @@ COPY . .
 RUN uv sync --frozen --no-dev
 
 # Phase 4 will set the real entrypoint, e.g.:
-# CMD ["uv", "run", "uvicorn", "dota_predictor.serving.app:app", "--host", "0.0.0.0", "--port", "8000"]
-CMD ["uv", "run", "python", "-c", "import dota_predictor; print(dota_predictor.__version__)"]
+# CMD ["uv", "run", "uvicorn", "truesight.serving.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "python", "-c", "import truesight; print(truesight.__version__)"]

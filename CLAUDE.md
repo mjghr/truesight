@@ -20,9 +20,13 @@ docker compose up -d db       # local Postgres
 Run `ruff`, `mypy`, and `pytest` before committing — CI runs all three and
 gates the PR.
 
+**DB tests use a separate `<dbname>_test` database** (derived from
+`DOTA__DATABASE_URL`), created automatically — `pytest` never touches the real
+dataset DB. Locally the role needs `CREATEDB` (`ALTER ROLE dota CREATEDB`).
+
 ## Architecture
 
-Phased build; each phase is a subpackage under `src/dota_predictor/`:
+Phased build; each phase is a subpackage under `src/truesight/`:
 
 - `config.py` — typed settings (pydantic-settings, `DOTA__` env prefix).
 - **Phase 1** `ingestion/` — OpenDota client + Postgres loader.
