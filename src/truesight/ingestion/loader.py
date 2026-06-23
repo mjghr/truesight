@@ -13,7 +13,7 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from truesight.ingestion.models import Hero, Match
+from truesight.ingestion.models import Hero, Match, Patch
 
 _UPSERT_MATCH = """
 INSERT INTO matches (
@@ -99,6 +99,26 @@ def upsert_match(conn: psycopg.Connection, match: Match, raw: dict[str, Any]) ->
                     for e in match.draft
                 ],
             )
+
+
+_UPSERT_PATCH = """
+INSERT INTO patches (patch_id, name, released_at)
+VALUES (%(patch_id)s, %(name)s, %(released_at)s)
+ON CONFLICT (patch_id) DO UPDATE SET
+    name = EXCLUDED.name,
+    released_at = EXCLUDED.released_at
+"""
+
+
+def upsert_patches(conn: psycopg.Connection, patches: Iterable[Patch]) -> int:
+    """Upsert patch reference rows. Returns the count written."""
+    rows = [
+        {"patch_id": p.patch_id, "name": p.name, "released_at": p.released_at}
+        for p in patches
+    ]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.executemany(_UPSERT_PATCH, rows)
+    return len(rows)
 
 
 def upsert_heroes(conn: psycopg.Connection, heroes: Iterable[Hero]) -> int:

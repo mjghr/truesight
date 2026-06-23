@@ -157,6 +157,11 @@ class OpenDotaClient:
         result = self._get("heroes")
         return list(result)
 
+    def get_patches(self) -> list[dict[str, Any]]:
+        """Patch reference data from ``/constants/patch`` (index → version)."""
+        result = self._get("constants/patch")
+        return list(result)
+
     def iter_pro_match_ids(self, limit: int) -> Iterator[int]:
         """Yield up to ``limit`` pro match IDs, paginating newest → oldest."""
         if limit <= 0:

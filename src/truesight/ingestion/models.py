@@ -22,6 +22,15 @@ class Hero:
 
 
 @dataclass(frozen=True, slots=True)
+class Patch:
+    """A game patch (reference data): version name + release time."""
+
+    patch_id: int  # OpenDota patch index, matches ``Match.patch``
+    name: str  # version string, e.g. "7.41"
+    released_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
 class DraftEvent:
     """A single pick or ban in a match's draft."""
 
@@ -85,6 +94,16 @@ def parse_hero(data: dict[str, Any]) -> Hero:
         hero_id=int(data["id"]),
         name=str(data["name"]),
         localized_name=str(data["localized_name"]),
+    )
+
+
+def parse_patch(data: dict[str, Any]) -> Patch:
+    """Parse one entry from the OpenDota ``/constants/patch`` endpoint."""
+    released = data.get("date")
+    return Patch(
+        patch_id=int(data["id"]),
+        name=str(data["name"]),
+        released_at=datetime.fromisoformat(released) if released else None,
     )
 
 

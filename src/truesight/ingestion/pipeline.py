@@ -8,8 +8,8 @@ from dataclasses import dataclass
 import httpx
 import psycopg
 
-from truesight.ingestion.loader import upsert_heroes, upsert_match
-from truesight.ingestion.models import parse_hero, parse_match
+from truesight.ingestion.loader import upsert_heroes, upsert_match, upsert_patches
+from truesight.ingestion.models import parse_hero, parse_match, parse_patch
 from truesight.ingestion.opendota import OpenDotaClient
 from truesight.ingestion.schema import apply_schema
 
@@ -34,6 +34,14 @@ def ingest_heroes(client: OpenDotaClient, conn: psycopg.Connection) -> int:
     return written
 
 
+def ingest_patches(client: OpenDotaClient, conn: psycopg.Connection) -> int:
+    """Refresh patch reference data (index → version). Returns rows written."""
+    patches = [parse_patch(p) for p in client.get_patches()]
+    written = upsert_patches(conn, patches)
+    logger.info("upserted %d patches", written)
+    return written
+
+
 def ingest_pro_matches(
     client: OpenDotaClient, conn: psycopg.Connection, limit: int
 ) -> IngestResult:
@@ -45,6 +53,7 @@ def ingest_pro_matches(
     """
     apply_schema(conn)
     heroes = ingest_heroes(client, conn)
+    ingest_patches(client, conn)
 
     stored = 0
     skipped = 0

@@ -71,6 +71,6 @@ def db_conn(_ensure_test_db: None) -> Iterator[psycopg.Connection]:
     conn = psycopg.connect(_test_db_url(), connect_timeout=2)
     with conn:
         apply_schema(conn)
-        conn.execute("TRUNCATE matches, draft_events, heroes CASCADE")
+        conn.execute("TRUNCATE matches, draft_events, heroes, patches CASCADE")
         conn.commit()
         yield conn
