@@ -17,7 +17,8 @@ data/
 *.db
 
 # Trained model artifacts — reproducible, tracked as releases not in git.
-models/
+# Anchored to repo root so source packages like src/truesight/models stay tracked.
+/models/
 *.pkl
 *.joblib
 *.onnx

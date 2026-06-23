@@ -71,6 +71,9 @@ class _FakeClient:
     def get_heroes(self) -> list[dict[str, Any]]:
         return self._heroes
 
+    def get_patches(self) -> list[dict[str, Any]]:
+        return [{"id": 60, "name": "7.41", "date": None}]
+
     def iter_pro_match_ids(self, limit: int) -> Any:
         return iter(list(self._matches)[:limit])
 
