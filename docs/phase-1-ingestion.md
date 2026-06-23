@@ -11,11 +11,11 @@ phases have a clean, queryable dataset.
 | Module | Responsibility |
 | ------ | -------------- |
 | `models.py` | Typed domain models (`Match`, `DraftEvent`, `Hero`) + **pure** parsers (`parse_match`, `parse_draft`, `parse_hero`). No I/O — fully unit-tested. |
-| `opendota.py` | `OpenDotaClient` (httpx) + `RateLimiter`. Pagination via `iter_pro_match_ids`. Clock/sleep/HTTP all injectable for tests. |
+| `opendota.py` | `OpenDotaClient` (httpx) + `RateLimiter`. Pagination via `iter_pro_match_ids`. Retries transient errors (timeouts, network drops, 429/5xx) with exponential backoff; non-retryable errors (e.g. 404) raise at once. Clock/sleep/HTTP all injectable for tests. |
 | `schema.py` | Idempotent DDL (`CREATE TABLE IF NOT EXISTS`) for `matches`, `draft_events`, `heroes` + indexes for temporal/patch queries. |
 | `db.py` | `connect()` context manager (psycopg 3). |
 | `loader.py` | Idempotent `upsert_match` (replaces a match's draft atomically) and `upsert_heroes`. |
-| `pipeline.py` | `ingest_pro_matches` — orchestrates schema → heroes → matches; skips matches lacking a full 10-pick draft. |
+| `pipeline.py` | `ingest_pro_matches` — orchestrates schema → heroes → matches; skips matches lacking a full 10-pick draft; tolerates per-match fetch failures (counts `failed`, keeps going) since each match commits independently and re-runs resume. |
 | `__main__.py` | CLI: `python -m truesight.ingestion --limit N`. |
 
 ## Data model

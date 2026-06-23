@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+import httpx
 import psycopg
 
 from truesight.ingestion.loader import upsert_heroes, upsert_match
@@ -22,6 +23,7 @@ class IngestResult:
     heroes: int
     stored: int  # matches with a full draft, written to the DB
     skipped: int  # matches fetched but lacking a usable draft
+    failed: int  # matches that could not be fetched (after retries)
 
 
 def ingest_heroes(client: OpenDotaClient, conn: psycopg.Connection) -> int:
@@ -46,8 +48,16 @@ def ingest_pro_matches(
 
     stored = 0
     skipped = 0
+    failed = 0
     for match_id in client.iter_pro_match_ids(limit):
-        data = client.get_match(match_id)
+        try:
+            data = client.get_match(match_id)
+        except httpx.HTTPError as exc:
+            # One match failing (after the client's own retries) must not abort
+            # the whole run — log it and move on. Re-running resumes safely.
+            failed += 1
+            logger.warning("fetch failed for match %d, skipping: %s", match_id, exc)
+            continue
         match = parse_match(data)
         if not match.has_full_draft:
             skipped += 1
@@ -56,5 +66,7 @@ def ingest_pro_matches(
         upsert_match(conn, match, raw=data)
         stored += 1
 
-    logger.info("ingest complete: stored=%d skipped=%d", stored, skipped)
-    return IngestResult(heroes=heroes, stored=stored, skipped=skipped)
+    logger.info(
+        "ingest complete: stored=%d skipped=%d failed=%d", stored, skipped, failed
+    )
+    return IngestResult(heroes=heroes, stored=stored, skipped=skipped, failed=failed)

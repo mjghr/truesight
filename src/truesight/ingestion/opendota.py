@@ -7,13 +7,20 @@ limiter can be tested without real waits.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_TIMEOUT = 30.0
+DEFAULT_MAX_RETRIES = 3
+DEFAULT_BACKOFF = 1.0
+# Transient statuses worth retrying (rate limit + upstream/gateway errors).
+RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 # OpenDota returns up to 100 pro matches per /proMatches page.
 PRO_MATCHES_PAGE_SIZE = 100
 
@@ -64,12 +71,18 @@ class OpenDotaClient:
         per_minute: int = 60,
         client: httpx.Client | None = None,
         rate_limiter: RateLimiter | None = None,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        backoff: float = DEFAULT_BACKOFF,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._owns_client = client is None
         self._client = client or httpx.Client(timeout=DEFAULT_TIMEOUT)
         self._limiter = rate_limiter or RateLimiter(per_minute)
+        self._max_retries = max_retries
+        self._backoff = backoff
+        self._sleep = sleep
 
     def __enter__(self) -> OpenDotaClient:
         return self
@@ -82,13 +95,44 @@ class OpenDotaClient:
             self._client.close()
 
     def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        self._limiter.acquire()
+        """GET a path, retrying transient timeouts/network/5xx with backoff.
+
+        Non-retryable HTTP errors (e.g. 404) raise immediately. The rate limiter
+        is re-acquired before each attempt so retries still honor the API limit.
+        """
         query = dict(params or {})
         if self._api_key:
             query["api_key"] = self._api_key
-        resp = self._client.get(f"{self._base_url}/{path.lstrip('/')}", params=query)
-        resp.raise_for_status()
-        return resp.json()
+        url = f"{self._base_url}/{path.lstrip('/')}"
+
+        last_exc: Exception | None = None
+        for attempt in range(self._max_retries + 1):
+            self._limiter.acquire()
+            try:
+                resp = self._client.get(url, params=query)
+                resp.raise_for_status()
+                return resp.json()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in RETRYABLE_STATUS:
+                    raise
+                last_exc = exc
+            except httpx.TransportError as exc:
+                last_exc = exc
+
+            if attempt < self._max_retries:
+                wait = self._backoff * 2.0**attempt
+                logger.warning(
+                    "transient error on %s (attempt %d/%d): %s; retrying in %.1fs",
+                    path,
+                    attempt + 1,
+                    self._max_retries + 1,
+                    last_exc,
+                    wait,
+                )
+                self._sleep(wait)
+
+        assert last_exc is not None  # loop always runs at least once
+        raise last_exc
 
     def get_pro_matches(
         self, less_than_match_id: int | None = None

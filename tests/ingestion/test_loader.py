@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+import httpx
 import psycopg
 import pytest
 
@@ -90,5 +91,28 @@ def test_pipeline_stores_full_drafts_and_skips_incomplete(
 
     assert result.stored == 1
     assert result.skipped == 1
+    assert result.failed == 0
     assert result.heroes == 1
+    assert _count(db_conn, "matches") == 1
+
+
+def test_pipeline_tolerates_fetch_failures(
+    db_conn: psycopg.Connection, match_detail: dict[str, Any]
+) -> None:
+    class FailingClient(_FakeClient):
+        def get_match(self, match_id: int) -> dict[str, Any]:
+            if match_id == 42:
+                raise httpx.ConnectError("connection refused")
+            return super().get_match(match_id)
+
+    fake = FailingClient(
+        heroes=[{"id": 1, "name": "npc_dota_hero_antimage", "localized_name": "AM"}],
+        matches={match_detail["match_id"]: match_detail, 42: match_detail},
+    )
+
+    result = ingest_pro_matches(cast(OpenDotaClient, fake), db_conn, limit=10)
+
+    # The failed fetch is counted and skipped; the good match still stores.
+    assert result.stored == 1
+    assert result.failed == 1
     assert _count(db_conn, "matches") == 1

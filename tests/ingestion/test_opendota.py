@@ -42,8 +42,9 @@ def test_rate_limiter_rejects_nonpositive() -> None:
 def _client(handler: object, **kwargs: object) -> OpenDotaClient:
     transport = httpx.MockTransport(handler)  # type: ignore[arg-type]
     http = httpx.Client(transport=transport, base_url="https://api.opendota.com/api")
-    # No-wait limiter so client tests stay fast.
+    # No-wait limiter and no-wait retry backoff so client tests stay fast.
     limiter = RateLimiter(60, now=lambda: 0.0, sleep=lambda _s: None)
+    kwargs.setdefault("sleep", lambda _s: None)
     return OpenDotaClient(client=http, rate_limiter=limiter, **kwargs)  # type: ignore[arg-type]
 
 
@@ -63,6 +64,61 @@ def test_http_error_raises() -> None:
 
     with _client(handler) as client, pytest.raises(httpx.HTTPStatusError):
         client.get_match(999)
+
+
+def test_get_retries_transient_timeout_then_succeeds() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ReadTimeout("read timed out", request=request)
+        return httpx.Response(200, json={"match_id": 1})
+
+    with _client(handler) as client:
+        data = client.get_match(1)
+
+    assert data["match_id"] == 1
+    assert calls["n"] == 2  # one failure, then success
+
+
+def test_get_retries_on_retryable_status_then_succeeds() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(503) if calls["n"] <= 2 else httpx.Response(200, json=[])
+
+    with _client(handler, max_retries=3) as client:
+        client.get_pro_matches()
+
+    assert calls["n"] == 3  # 503, 503, 200
+
+
+def test_get_does_not_retry_non_retryable_status() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(404, json={"error": "Not Found"})
+
+    with _client(handler) as client, pytest.raises(httpx.HTTPStatusError):
+        client.get_match(999)
+
+    assert calls["n"] == 1  # 404 is not retried
+
+
+def test_get_raises_after_exhausting_retries() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with _client(handler, max_retries=2) as client, pytest.raises(httpx.TransportError):
+        client.get_match(1)
+
+    assert calls["n"] == 3  # initial + 2 retries
 
 
 def test_api_key_is_attached_when_set() -> None:

@@ -45,8 +45,8 @@ def main(argv: list[str] | None = None) -> int:
         result = ingest_pro_matches(client, conn, limit=args.limit)
 
     print(
-        f"Done: {result.stored} matches stored, "
-        f"{result.skipped} skipped, {result.heroes} heroes."
+        f"Done: {result.stored} matches stored, {result.skipped} skipped, "
+        f"{result.failed} failed, {result.heroes} heroes."
     )
     return 0
 
